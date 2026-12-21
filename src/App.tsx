@@ -3,6 +3,7 @@ import { ClubPage } from './pages/ClubPage';
 import { MatchPage } from './pages/MatchPage';
 import { PlayerPage } from './pages/PlayerPage';
 import { PoolPage } from './pages/PoolPage';
+import { PrivacyPage } from './pages/PrivacyPage';
 import { SearchPage } from './pages/SearchPage';
 import { StartPage } from './pages/StartPage';
 import { TeamPage } from './pages/TeamPage';
@@ -35,6 +36,7 @@ function Page({ route }: { route: Route }) {
   }
   if (section === 'match' && ID_PATTERN.test(a) && ID_PATTERN.test(b)) return <MatchPage key={`${a}-${b}`} poolId={a} matchId={b} />;
   if (section === 'search') return <SearchPage query={route.query} />;
+  if (section === 'privacy') return <PrivacyPage />;
   if (section === 'vs') {
     // #/vs, #/vs/<pool>/<player> or #/vs/<pool>/<player>/<pool>/<player>, and ?match=<id> from a match preview.
     const [c = '', d = ''] = route.path.slice(3);
@@ -79,7 +81,9 @@ export default function App() {
       </main>
       <footer className="footer">
         <LanguageSwitch />
-        <p>{t.app.footer}</p>
+        <p>
+          {t.app.footer} <a href="#/privacy">{t.app.privacy}</a>
+        </p>
       </footer>
       <Nav route={route} variant="bottom" />
     </div>

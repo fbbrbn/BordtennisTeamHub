@@ -1,6 +1,7 @@
 import { OddsBar } from '../components/Odds';
 import { PastSeasonTag } from '../components/PlayerHistory';
 import { listNote, RatingRules } from '../components/RatingForecast';
+import { isHiddenPlayer } from '../data/hidden';
 import { loadPool, useLoaded } from '../data/load';
 import type { PoolData, TeamMatch } from '../data/model';
 import { homeOutcome, likeliest, predictionOdds } from '../data/prematch';
@@ -8,7 +9,7 @@ import { matchRatingPoints } from '../data/ratings';
 import { playersById, teamsById } from '../data/stats';
 import { t } from '../i18n';
 import { href } from '../lib/router';
-import { matchDayLong, matchTime, NotFound, PageState, PortalLink, portalUrl, signed } from '../components/ui';
+import { matchDayLong, matchTime, NotFound, PageState, PlayerLink, PortalLink, portalUrl, signed } from '../components/ui';
 import { oneDecimal } from '../lib/text';
 import { MatchPreview } from './MatchPreview';
 
@@ -25,7 +26,8 @@ function MatchView({ pool, match }: { pool: PoolData; match: TeamMatch }) {
   const players = playersById(pool);
   const home = teams.get(match.homeTeamId);
   const away = teams.get(match.awayTeamId);
-  const ratingLines = matchRatingPoints(pool, match);
+  // A hidden player's rating is not shown (src/data/hidden.ts).
+  const ratingLines = matchRatingPoints(pool, match).filter((line) => !isHiddenPlayer(line.playerId));
   const names = (ids: string[]) =>
     ids.length === 0 ? (
       <span className="muted">{t.match.noPlayer}</span>
@@ -33,7 +35,7 @@ function MatchView({ pool, match }: { pool: PoolData; match: TeamMatch }) {
       ids.map((id, i) => (
         <span key={`${id}-${i}`}>
           {i > 0 && t.common.andJoin}
-          <a href={href('player', pool.pool.id, id)}>{players.get(id)?.name ?? t.common.unknownPlayer}</a>
+          <PlayerLink poolId={pool.pool.id} id={id} name={players.get(id)?.name ?? t.common.unknownPlayer} />
         </span>
       ))
     );

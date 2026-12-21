@@ -4,6 +4,7 @@
  */
 import { t, type Texts } from '../i18n';
 import { FORM_SPREAD, forecastMatch, lineupSize, projectTable, ratingForecast, ratingsOf, shownOdds, teamRoster, winChance } from './forecast';
+import { isHiddenPlayer } from './hidden';
 import type { PoolData } from './model';
 import { isHome, playerGames, playersById, scoreFor, teamMatches, teamsById, type GameRecord } from './stats';
 
@@ -90,8 +91,9 @@ export function teamInsights(pool: PoolData, teamId: string, scale: number): Ins
     const id = (isHome(r.match, teamId) ? r.game.home : r.game.away)[0];
     byPlayer.set(id, [...(byPlayer.get(id) ?? []), r]);
   }
+  // Not a hidden player: none of their own numbers are shown (src/data/hidden.ts).
   const standouts = [...byPlayer]
-    .filter(([, games]) => games.length >= 3)
+    .filter(([id, games]) => games.length >= 3 && !isHiddenPlayer(id))
     .map(([id, games]) => {
       const exp = games.reduce((sum, r) => sum + winChance(rating(id), rating(r.opponents[0]), scale), 0);
       return { id, games, won: wins(games), above: wins(games) - exp };
@@ -123,7 +125,7 @@ export function teamInsights(pool: PoolData, teamId: string, scale: number): Ins
         if (odds && odds.win > odds.loss) favourite++;
       }
       if (favourite !== projection.favourite) {
-        const named = strongest.map((id) => `${playerName(id)} ${known(id) ?? t.common.unrated}`);
+        const named = strongest.map((id) => (isHiddenPlayer(id) ? playerName(id) : `${playerName(id)} ${known(id) ?? t.common.unrated}`));
         insights.push(insight('bestLineup', t.insights.bestLineup(size, named, favourite, projection.remaining)));
       }
     }
@@ -154,7 +156,8 @@ export function playerInsights(pool: PoolData, playerId: string, scale: number):
     insights.push(insight('closeGames', t.insights.playerFifthSets(wins(fiveSet), fiveSet.length)));
   }
 
-  const rated = (r: GameRecord) => players.get(r.opponents[0])?.rating ?? null;
+  // Best wins and upset losses name the opponent's rating: never a hidden player's.
+  const rated = (r: GameRecord) => (isHiddenPlayer(r.opponents[0]) ? null : (players.get(r.opponents[0])?.rating ?? null));
   const wonGames = singles.filter((r) => r.won && rated(r) !== null).sort((a, b) => rated(b)! - rated(a)!);
   if (wonGames.length > 0) {
     const best = wonGames[0];

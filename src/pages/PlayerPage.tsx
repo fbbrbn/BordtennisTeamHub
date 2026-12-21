@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { RatingStrip, type StripPoint } from '../charts/RatingStrip';
 import { fitScale } from '../data/forecast';
 import { playerInsights } from '../data/insights';
+import { isHiddenPlayer } from '../data/hidden';
 import { loadPool, useLoaded } from '../data/load';
 import type { Player, PoolData } from '../data/model';
 import { playerGames, playersById, summarize, teamsById, winRate } from '../data/stats';
@@ -31,7 +32,9 @@ function PlayerView({ pool, player, tab }: { pool: PoolData; player: Player; tab
   const nameOf = (id: string) => players.get(id)?.name ?? t.common.unknownPlayer;
   const singles = records.filter((r) => r.game.kind === 'single');
 
-  const strip: StripPoint[] = singles.flatMap((r) => {
+  // A hidden opponent's rating is not shown (src/data/hidden.ts).
+  const shown = singles.filter((r) => !r.opponents.some(isHiddenPlayer));
+  const strip: StripPoint[] = shown.flatMap((r) => {
     const opponent = players.get(r.opponents[0]);
     if (!opponent || opponent.rating === null) return [];
     return [
@@ -47,7 +50,7 @@ function PlayerView({ pool, player, tab }: { pool: PoolData; player: Player; tab
       },
     ];
   });
-  const unrated = singles.length - strip.length;
+  const unrated = shown.length - strip.length;
   const insights = useMemo(() => playerInsights(pool, player.id, fitScale(pool)), [pool, player.id]);
   const base = href('player', pool.pool.id, player.id);
 
@@ -141,7 +144,7 @@ function PlayerView({ pool, player, tab }: { pool: PoolData; player: Player; tab
                         // The portal now and then lists a player twice in a game: the place in the list keeps keys apart.
                         <span key={`${id}-${i}`}>
                           {i > 0 && t.common.andJoin}
-                          {nameOf(id)} <span className="muted small">{players.get(id)?.rating ?? t.common.unrated}</span>
+                          {nameOf(id)} {!isHiddenPlayer(id) && <span className="muted small">{players.get(id)?.rating ?? t.common.unrated}</span>}
                         </span>
                       ))}
                     </span>
@@ -164,6 +167,10 @@ function PlayerView({ pool, player, tab }: { pool: PoolData; player: Player; tab
       </section>
       </>
       )}
+
+      <p className="page-source muted small">
+        <a href="#/privacy">{t.privacy.hideTitle}</a>
+      </p>
     </div>
   );
 }

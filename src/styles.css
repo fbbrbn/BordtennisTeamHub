@@ -2214,7 +2214,7 @@ textarea:hover {
   text-decoration: none;
 }
 
-.heat-link:hover {
+a.heat-link:hover {
   text-decoration: underline;
 }
 
@@ -2506,6 +2506,13 @@ summary::marker {
 
 .next-match .button {
   justify-self: start;
+}
+
+/* The privacy page's request button: the card's width on a phone, its own width above. */
+@media (min-width: 640px) {
+  .privacy-hide .button {
+    justify-self: start;
+  }
 }
 
 .page-source {

@@ -106,6 +106,10 @@ jobs:
           fi
           echo "Form files: $(ls history/form | tr '\n' ' ')"
       - run: npm run import
+        env:
+          # Players who asked not to be shown, and the key of their pseudonyms (scraper/hidden.ts).
+          HIDDEN_PLAYERS: ${{ secrets.HIDDEN_PLAYERS }}
+          HIDDEN_KEY: ${{ secrets.HIDDEN_KEY }}
       - name: Publish the data branch
         id: publish
         env:

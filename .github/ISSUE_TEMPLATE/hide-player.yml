@@ -1,0 +1,20 @@
+# A player asks not to be shown on the site (the privacy page links here; see scraper/hidden.ts).
+# Issues are public, so the form asks for the link to the player's page, not their name.
+name: Skjul mig på siden · Hide me on the site
+description: Bed om at dit navn bliver fjernet fra siden · Ask for your name to be taken off the site
+title: Skjul en spiller
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Det du skriver her, er offentligt, så skriv ikke dit navn: Linket er nok. Sagen slettes når du er skjult.
+
+        _What you write here is public, so leave your name out: the link is enough. The request is deleted once you are hidden._
+  - type: input
+    id: link
+    attributes:
+      label: Link til din spillerside · Link to your player page
+      description: Find dig selv med søgningen på forsiden, og kopiér adressen. · Find yourself with the search on the start page, and copy the address.
+      placeholder: https://fbbrbn.github.io/BordtennisTeamHub/#/player/…
+    validations:
+      required: true

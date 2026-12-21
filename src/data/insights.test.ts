@@ -89,3 +89,26 @@ describe('insights with unrated players', () => {
     expect(text).not.toMatch(/Cal \d/);
   });
 });
+
+describe('insights with a hidden player', () => {
+  beforeEach(() => setLang('en', false));
+  afterEach(() => setLang('da', false));
+
+  // Bo asked not to be shown (src/data/hidden.ts): the data has a pseudonym and no name.
+  const hidden = structuredClone(pool);
+  const alias = 'hidden-0123456789ab';
+  for (const p of hidden.players) if (p.id === 'bo') Object.assign(p, { id: alias, name: 'Hidden player' });
+  for (const game of hidden.matches[0].games!) game.away = game.away.map((id) => (id === 'bo' ? alias : id));
+
+  it("never names a hidden opponent's rating", () => {
+    const byTopic = Object.fromEntries(playerInsights(hidden, 'ann', 265).map((i) => [i.topic, i.text]));
+    // Ann's best win was against Bo: now it is the one against Bea.
+    expect(byTopic['Best win']).toBe('Bea (1100), 3–0.');
+    expect(Object.values(byTopic).join(' ')).not.toMatch(/1300/);
+  });
+
+  it("never names a hidden player's own numbers", () => {
+    const text = teamInsights(hidden, 'B', 265).map((i) => i.text).join(' ');
+    expect(text).not.toMatch(/Hidden player (has won|\d)/);
+  });
+});

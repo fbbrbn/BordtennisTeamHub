@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { OddsBar } from '../components/Odds';
 import { dayWithYear, matchDay, NotFound, PageState, percent, RowLink, useShowAll } from '../components/ui';
 import { gameChance, teamRoster, type Odds } from '../data/forecast';
+import { isHiddenPlayer } from '../data/hidden';
 import { loadHeadToHead, loadIndex, loadPlayers, loadPool, useLoaded } from '../data/load';
 import type { Player, PlayerEntry, PoolData, PoolRef } from '../data/model';
 import { opponentOf, teamMatches, teamsById } from '../data/stats';
@@ -180,11 +181,11 @@ function HeadToHeadCard({ a, b }: { a: Player; b: Player }) {
   );
 }
 
-/** Highest rated first; unrated players last, by name. */
+/** Highest rated first; unrated players last, by name. Hidden players have no page to compare (src/data/hidden.ts). */
 function byRating(pool: PoolData, ids: string[]): Player[] {
   const players = new Map(pool.players.map((p) => [p.id, p]));
   return ids
-    .flatMap((id) => (players.has(id) ? [players.get(id)!] : []))
+    .flatMap((id) => (players.has(id) && !isHiddenPlayer(id) ? [players.get(id)!] : []))
     .sort((x, y) => (y.rating ?? -Infinity) - (x.rating ?? -Infinity) || x.name.localeCompare(y.name, 'da'));
 }
 

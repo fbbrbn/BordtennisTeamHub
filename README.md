@@ -6,7 +6,7 @@ captain decide who plays each match.
 
 It is built for any team. Vallensbæk BTK 3 is the first test team.
 
-> Not affiliated with DBTU or bordtennisportalen.dk.
+> Not affiliated with Bordtennis Danmark (DBTU) or bordtennisportalen.dk.
 
 ## What works today
 
@@ -83,6 +83,8 @@ It is built for any team. Vallensbæk BTK 3 is the first test team.
   next matches and a player table. Each list starts with its first rows.
 - **Past seasons**, back to 2011/2012 as the import works back in time: their pools, teams, matches and players open in
   the same pages, marked as a past season.
+- **Privacy page**, linked at the foot of every page: what the site shows and never stores, and how to ask to be
+  hidden.
 - **Lineup planner.**
   - Opening it from a team page fills in the roster, the fixtures, who played and the number of players per match
     from the results, and keeps them up to date.
@@ -127,6 +129,10 @@ Also planned in the code: calibrating the predictions on all the past seasons.
 - **Match data.** It comes from the public pages of bordtennisportalen.dk.
   - It stores names, internal ids, ratings, clubs and results.
   - It never stores player numbers (they contain birth dates) or team contact details.
+- **Players who would rather not be shown.** The site's privacy page has a button to ask to be hidden: a GitHub issue
+  that asks only for the link to the player's page. A hidden player has no page and no name in any file, and shows as
+  "Hidden player"; their games still count in the team matches. How it works is in
+  [docs/data-pipeline.md](docs/data-pipeline.md#6-players-who-ask-to-be-hidden).
 
 ## Copyright
 

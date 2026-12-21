@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { OddsBar } from '../components/Odds';
-import { dayWithYear } from '../components/ui';
+import { dayWithYear, PlayerLink } from '../components/ui';
 import {
   commonOpponentForecast,
   fitScale,
@@ -19,6 +19,7 @@ import {
   type Odds,
   type RatingSummary,
 } from '../data/forecast';
+import { isHiddenPlayer } from '../data/hidden';
 import { loadHeadToHead, useLoaded } from '../data/load';
 import type { HeadToHead, PoolData, TeamMatch } from '../data/model';
 import { playersById, teamsById } from '../data/stats';
@@ -70,7 +71,10 @@ export function WhyChances({
   const home = homePoints(pool, scale);
   // Players well above or below their rating, by team.
   const form = sides.flatMap(({ teamId, lineup }) => {
-    const list = playerAdjustments(pool, forecastPlayers(pool, teamId, lineup), scale, 15).slice(0, 4);
+    // A hidden player's form is not shown (src/data/hidden.ts).
+    const list = playerAdjustments(pool, forecastPlayers(pool, teamId, lineup), scale, 15)
+      .filter((a) => !isHiddenPlayer(a.id))
+      .slice(0, 4);
     const names = list.map((a) => `${playerName(a.id)} ${signedNumber(a.points)}${a.youth ? t.reasons.youth : a.unrated ? t.reasons.unrated : ''}`);
     return list.length > 0 ? [t.reasons.forTeam(teamName(teamId), names.join(', '))] : [];
   });
@@ -283,7 +287,7 @@ export function MatchPreview({ pool, match }: { pool: PoolData; match: TeamMatch
               <div className="chips">
                 {teamRoster(pool, side).map((id) => (
                   <button key={id} type="button" className="chip" aria-pressed={selected.includes(id)} onClick={() => toggle(side, id)}>
-                    {playerName(id)} <span className="chip-meta">{players.get(id)?.rating ?? t.common.unrated}</span>
+                    {playerName(id)} {!isHiddenPlayer(id) && <span className="chip-meta">{players.get(id)?.rating ?? t.common.unrated}</span>}
                   </button>
                 ))}
               </div>
@@ -311,8 +315,8 @@ export function MatchPreview({ pool, match }: { pool: PoolData; match: TeamMatch
                   </th>
                   {grid.opponent.map((id) => (
                     <th key={id} scope="col">
-                      <a href={href('player', pool.pool.id, id)}>{playerName(id)}</a>
-                      <span className="muted small"> {shownRating(id) ?? t.common.unrated}</span>
+                      <PlayerLink poolId={pool.pool.id} id={id} name={playerName(id)} />
+                      {!isHiddenPlayer(id) && <span className="muted small"> {shownRating(id) ?? t.common.unrated}</span>}
                     </th>
                   ))}
                 </tr>
@@ -321,8 +325,8 @@ export function MatchPreview({ pool, match }: { pool: PoolData; match: TeamMatch
                 {grid.team.map((id, i) => (
                   <tr key={id} className={lineups[teamId].ids.includes(id) ? 'is-picked' : undefined}>
                     <th scope="row">
-                      <a href={href('player', pool.pool.id, id)}>{playerName(id)}</a>
-                      <span className="muted small"> {shownRating(id) ?? t.common.unrated}</span>
+                      <PlayerLink poolId={pool.pool.id} id={id} name={playerName(id)} />
+                      {!isHiddenPlayer(id) && <span className="muted small"> {shownRating(id) ?? t.common.unrated}</span>}
                     </th>
                     {grid.singles[i].map((p, j) => {
                       const theirs = grid.opponent[j];
@@ -330,19 +334,24 @@ export function MatchPreview({ pool, match }: { pool: PoolData; match: TeamMatch
                       const record = met ? `${met.record[0]}–${met.record[1]}` : null;
                       return (
                         <td key={theirs} className={`heat heat-${heat(p)}`}>
-                          {/* The whole cell opens the two players' page, with why the chance is what it is. */}
-                          <a
-                            className="heat-link"
-                            href={`${href('vs', pool.pool.id, id, pool.pool.id, theirs)}?match=${encodeURIComponent(match.id)}`}
-                            aria-label={t.preview.cellLabel(playerName(id), playerName(theirs), percent(p), record)}
-                          >
-                            {percent(p)}
-                            {met && (
-                              <span className="h2h" title={meetingText(met)}>
-                                {record}
-                              </span>
-                            )}
-                          </a>
+                          {isHiddenPlayer(id) || isHiddenPlayer(theirs) ? (
+                            // A hidden player has no page, so neither has the pair.
+                            <span className="heat-link">{percent(p)}</span>
+                          ) : (
+                            // The whole cell opens the two players' page, with why the chance is what it is.
+                            <a
+                              className="heat-link"
+                              href={`${href('vs', pool.pool.id, id, pool.pool.id, theirs)}?match=${encodeURIComponent(match.id)}`}
+                              aria-label={t.preview.cellLabel(playerName(id), playerName(theirs), percent(p), record)}
+                            >
+                              {percent(p)}
+                              {met && (
+                                <span className="h2h" title={meetingText(met)}>
+                                  {record}
+                                </span>
+                              )}
+                            </a>
+                          )}
                         </td>
                       );
                     })}

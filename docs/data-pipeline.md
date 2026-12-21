@@ -29,7 +29,8 @@ Each answer is an HTML fragment. `scraper/parse.ts` reads the parts it needs and
 their parameters are in [portal-api.md](portal-api.md).
 
 **Privacy.** The pages also show player numbers (they encode birth dates) and team contact details. They are never
-read into the data, and a test checks this. Only names, internal ids, ratings, clubs and results are stored.
+read into the data, and a test checks this. Only names, internal ids, ratings, clubs and results are stored. Players
+who ask not to be shown are hidden in every file (see [6. Players who ask to be hidden](#6-players-who-ask-to-be-hidden)).
 
 ## 2. When it runs
 
@@ -164,6 +165,44 @@ node scraper/history.ts --seasons 42025 --regions 4004 --age-groups 4006 --max-m
 
 imports a small part of a past season into `history/` (also ignored by git).
 
+## 6. Players who ask to be hidden
+
+A player can ask not to be shown with the button on the site's privacy page (`#/privacy`). It opens a GitHub issue form
+that asks only for the link to their player page. Issues are public, so delete the issue once it is handled.
+
+To hide a player:
+
+1. Add their id, or the link to their player page here or on the portal, to the repository secret `HIDDEN_PLAYERS`
+   (Settings, Secrets and variables, Actions): one player a line, a note after ` #`. GitHub never shows a secret
+   again, so keep the list somewhere private and paste it whole each time.
+2. Run the Data workflow, then the History workflow, by hand.
+
+The secret `HIDDEN_KEY` is set once, to any long random text, and never changed. Each hidden player's pseudonym is
+`hidden-` and 12 hex digits of a hash of their id keyed with it, so nobody can work out who it is from the ids on the
+portal. Without the key the run warns and uses the list itself as the key: the names are still hidden, but the
+pseudonyms of a short list could be worked back.
+
+What the importers do (`scraper/hidden.ts`):
+
+- Every file they publish has a hidden player under the pseudonym, with no name and no rating forecast. Their games
+  stay in the team matches, with their rating and form, so every score adds up and the chances are the same.
+- They read their own files back with the real ids (`reveal…`), so everyone else's record, form, rating forecast and
+  predictions are exactly as before. Hiding a player in the whole of 2026/27 changed no prediction, form value or
+  forecast.
+- A hidden player's season lines (`careers/`), their head-to-head records and everyone else's against them (`h2h/`),
+  and their place in `players.json` are left out.
+- Each night the history job also conceals them in the files of past seasons stored before they were hidden
+  (`concealStored`).
+
+The site shows them as "Hidden player" ("Skjult spiller"), without a link or a page (see development.md).
+
+To show a player again, take them off the list. The current season's pages have them back after the next daily check,
+which reads again the matches of every pool where a record differs. The season's rating lists read before keep the
+pseudonym; delete `ratings/<season>.json` from the `data` branch to have them read again (about 50 requests a list).
+Past seasons stay hidden, because their files are read only once.
+
+Old commits can stay reachable on GitHub by their hash for a while after a branch is replaced.
+
 ## Details for developers
 
 - `scraper/config.json` says what to import:
@@ -211,7 +250,8 @@ imports a small part of a past season into `history/` (also ignored by git).
     every stored pool at the end of each run. A complete season's pools get the ratings at the time (`applyRatings`).
   - And `form/<season>.json` for every complete season that has none yet, or an older version (`writeSeasonForms`: the
     season replayed with `replaySeason`, and its lineups from `seasonLineups`).
-  - The branch gets one ordinary commit per night, and then the workflow starts `site.yml`, which copies it in with
+  - The branch gets one new commit per night, which replaces the previous one as on the `data` branch, so a hidden
+    player's name does not stay in its history. Then the workflow starts `site.yml`, which copies it in with
     `scripts/pull-history.sh` (`npm run history:pull` locally).
 - The clock (`clock.yml`): its only job sleeps until the next time in `scraper/clock.ts` (`nextRun`), starts that
   workflow with `gh workflow run <file> -f clock=true`, and repeats. Times up to 5 minutes after its 340 minutes still

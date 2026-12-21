@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { t } from '../i18n';
 import { headToHeadShard, playerHeadToHead, type HeadToHeadIndex } from './headtohead';
+import { isHiddenPlayer } from './hidden';
 import type { CareerEntry, CareerShard, DataIndex, HeadToHeadShard, PlayerIndex, PoolData } from './model';
 
 const cache = new Map<string, Promise<unknown>>();
@@ -25,13 +27,27 @@ export const loadPlayers = () => getJson<PlayerIndex>('data/players.json');
 /** A pool of the current season, or else of a past season (then marked `past`). */
 export function loadPool(poolId: string): Promise<PoolData> {
   const id = encodeURIComponent(poolId);
-  return getJson<PoolData>(`data/pools/${id}.json`).catch((error: unknown) => {
-    if (!(error instanceof Error) || error.message !== 'not-found') throw error;
-    return getJson<PoolData>(`history/pools/${id}.json`).then((data) => {
-      data.pool.past = true;
-      return data;
-    });
-  });
+  return getJson<PoolData>(`data/pools/${id}.json`)
+    .catch((error: unknown) => {
+      if (!(error instanceof Error) || error.message !== 'not-found') throw error;
+      return getJson<PoolData>(`history/pools/${id}.json`).then((data) => {
+        data.pool.past = true;
+        return data;
+      });
+    })
+    .then(nameHidden);
+}
+
+/**
+ * Hidden players come without a name (src/data/hidden.ts): they are called "Hidden player", in the
+ * language of the moment, since every page loads its pool again when the language changes.
+ */
+function nameHidden(data: PoolData): PoolData {
+  for (const player of data.players) {
+    if (isHiddenPlayer(player.id)) player.name = t.common.hiddenPlayer;
+    for (const game of player.forecast?.games ?? []) if (isHiddenPlayer(game.opponentId)) game.opponentName = t.common.hiddenPlayer;
+  }
+  return data;
 }
 
 /** Every season a player played, this one included: one entry per team, newest first. */

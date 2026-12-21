@@ -33,6 +33,27 @@ export const da: Texts = {
   app: {
     back: 'Tilbage',
     footer: 'Uofficielt og uden tilknytning til Bordtennis Danmark. Resultater fra bordtennisportalen.dk. Planer og fulgte hold gemmes kun i din browser.',
+    privacy: 'Privatliv',
+  },
+
+  privacy: {
+    title: 'Privatliv',
+    intro: 'Team Hub er et uofficielt fritidsprojekt uden tilknytning til Bordtennis Danmark. Det gør holdturneringens resultater nemme at følge for hold og spillere.',
+    hideTitle: 'Vil du ikke være på siden?',
+    hide: 'Så bliver du skjult. Dit navn forsvinder fra alle sider og datafiler, du får ingen spillerside, og søgningen finder dig ikke længere. Dine kampe tæller stadig med i holdkampenes resultater og i chancerne, men under navnet »Skjult spiller«.',
+    howTo:
+      'Knappen åbner en formular på GitHub. Indsæt linket til din spillerside dér: Find dig selv med søgningen på forsiden, og kopiér adressen. Det kræver en gratis GitHub-konto. Det du skriver dér, er offentligt, så skriv ikke dit navn: Linket er nok. Sagen slettes når du er skjult. Forældre kan bede om det samme for deres børn.',
+    hideButton: 'Bed om at blive skjult',
+    showsTitle: 'Hvad siden viser',
+    shows:
+      'Spillernes navne, klubber og hold, resultaterne af holdkampe og deres kampe, de officielle ratinger og sidens egne beregninger ud fra dem: ratingprognoser, form og chancer. Det hele hentes fra de offentlige sider på bordtennisportalen.dk flere gange om dagen. Er et resultat forkert, rettes det dér, og siden følger med ved næste opdatering.',
+    neverTitle: 'Hvad siden aldrig gemmer',
+    never: 'Spillernumre (de rummer fødselsdatoer) og holdlederes navne, e-mailadresser og telefonnumre.',
+    browserTitle: 'Din browser',
+    browser:
+      'Fulgte hold, planer og dit sprogvalg gemmes kun i din browser og sendes ingen steder hen. Siden bruger ingen cookies, statistik eller reklamer. Den ligger på GitHub Pages, og GitHub kan som vært registrere din IP-adresse.',
+    questions: (github) => <>Andre spørgsmål om dine data kan du også stille på {github}. Du kan desuden klage til Datatilsynet.</>,
+    github: 'GitHub',
   },
 
   nav: {
@@ -64,6 +85,7 @@ export const da: Texts = {
     lost: 'Tabt',
     unrated: 'uden rating',
     unknownPlayer: 'Ukendt spiller',
+    hiddenPlayer: 'Skjult spiller',
     unknownTeam: 'Ukendt hold',
     team: 'Hold',
     player: 'Spiller',

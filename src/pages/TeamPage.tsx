@@ -7,6 +7,7 @@ import { PredictedLine, PredictionRecordNote } from '../components/Prediction';
 import { clubSlug } from '../data/clubs';
 import { fitScale, forecastMatch, lineupSize, ratingSummary, shownOdds, type MatchForecast } from '../data/forecast';
 import { teamInsights, type Insight, type InsightId } from '../data/insights';
+import { isHiddenPlayer } from '../data/hidden';
 import { loadPool, useLoaded } from '../data/load';
 import type { PoolData, TeamMatch, TeamRef } from '../data/model';
 import {
@@ -330,7 +331,8 @@ function Matches({ pool, team, matches, forecasts }: { pool: PoolData; team: Tea
 
 function Players({ pool, team }: { pool: PoolData; team: TeamRef }) {
   const players = playersById(pool);
-  const lines = teamPlayerLines(pool, team.id);
+  // Hidden players are in no list of players (src/data/hidden.ts).
+  const lines = teamPlayerLines(pool, team.id).filter((line) => !isHiddenPlayer(line.playerId));
   const status = pool.pool.ratings;
   const forecasts = !!status && lines.some((line) => players.get(line.playerId)?.forecast);
   return (

@@ -28,6 +28,19 @@ import { predictionRecord, ratingOn, replaySeason } from '../src/data/prematch.t
 import { forecastRatings, ratingPoints, type RatingForecast } from '../src/data/ratings.ts';
 import { parseDropdowns, parseRatingLinks, parseRegionPools, seasonName, type PoolLink } from './parse.ts';
 import { careerShards } from './careers.ts';
+import {
+  concealPool,
+  concealRatings,
+  hiddenFromEnv,
+  logName,
+  revealLastSeason,
+  revealPool,
+  revealRatings,
+  withoutHiddenCareers,
+  withoutHiddenHeadToHead,
+  withoutHiddenPlayers,
+  writesShard,
+} from './hidden.ts';
 import { importPool, loadClubs, message, playersOf, readJson, toRef, writeJson, type Context } from './pool.ts';
 import { PortalClient } from './portal.ts';
 import { readLastSeason } from './seasonform.ts';
@@ -79,6 +92,8 @@ const outDir = option('--out', join(repoRoot, 'public/data'));
 /** Finished seasons' form (history.ts writes it; the data workflow copies it from the history branch). */
 const formDir = option('--history-form', join(repoRoot, 'history/form'));
 const poolsDir = join(outDir, 'pools');
+/** Players who asked not to be shown: concealed in every file written, revealed in every file read (hidden.ts). */
+const hidden = hiddenFromEnv();
 
 async function main() {
   const config = JSON.parse(await readFile(configPath, 'utf8')) as ImportConfig;
@@ -176,19 +191,27 @@ async function main() {
   );
 
   // Pools are written at the end, once the rating forecasts (which span pools) are known.
-  const imported: { file: string; previous: PoolData | null; data: PoolData }[] = [];
+  // `raw` is the file as it was, with hidden players concealed; `previous` the same with their ids revealed.
+  const imported: { file: string; raw: PoolData | null; previous: PoolData | null; data: PoolData }[] = [];
   /** Failed or deferred pools: their previous file stays as it is. */
   const kept: PoolData[] = [];
+  const keptFiles: { file: string; raw: PoolData; data: PoolData }[] = [];
+  const keep = (file: string, raw: PoolData | null, previous: PoolData | null) => {
+    if (!raw || !previous) return;
+    kept.push(previous);
+    keptFiles.push({ file, raw, data: previous });
+  };
   const links = new Map<string, RatingLink>();
   /** Official ratings from the player stats read in this run. */
   const freshRatings = new Map<string, number>();
   for (const [i, target] of ordered.entries()) {
     if (i > 0 && i % 25 === 0) console.log(`  ${i}/${ordered.length} pools read (${Math.round(minutes())} min)`);
     const file = join(poolsDir, `${target.groupId}.json`);
-    const previous = await readJson<PoolData>(file);
+    const raw = await readJson<PoolData>(file);
+    const previous = raw && revealPool(hidden, raw);
     if (config.maxMinutes && minutes() > config.maxMinutes) {
       counts.deferred++;
-      if (previous) kept.push(previous);
+      keep(file, raw, previous);
       continue;
     }
     try {
@@ -205,16 +228,16 @@ async function main() {
         const name = new Map(result.data.players.map((p) => [p.id, p.name]));
         for (const d of result.check.remaining) {
           checks.remaining++;
-          console.warn(`  still differs: ${name.get(d.playerId) ?? d.playerId}, portal ${d.portal.join('/')}, here ${d.here.join('/')}`);
+          console.warn(`  still differs: ${logName(hidden, d.playerId, name.get(d.playerId))}, portal ${d.portal.join('/')}, here ${d.here.join('/')}`);
         }
       }
       for (const [id, link] of result.links) links.set(id, link);
       for (const s of result.stats ?? []) if (s.rating !== null && target.seasonId === ratingSeason) freshRatings.set(s.id, s.rating);
-      imported.push({ file, previous, data: result.data });
+      imported.push({ file, raw, previous, data: result.data });
     } catch (error) {
       counts.failed++;
       console.error(`Pool ${target.groupId}: import failed: ${message(error)}`);
-      if (previous) kept.push(previous);
+      keep(file, raw, previous);
     }
   }
 
@@ -245,7 +268,8 @@ async function main() {
   // and players' form on earlier days; and every player's form now, for the forecasts to come.
   // Form spans pools, so the whole season is replayed at once.
   const timeline = ratingList ? await seasonTimeline(client, ratingList, all.filter((d) => d.pool.seasonId === ratingList.seasonId)) : null;
-  const lastSeason = ratingList ? await readLastSeason(formDir, ratingList.seasonId) : null;
+  const lastFile = ratingList ? await readLastSeason(formDir, ratingList.seasonId) : null;
+  const lastSeason = lastFile && revealLastSeason(hidden, lastFile);
   const replay = timeline && ratingList ? replaySeason(all.filter((d) => d.pool.seasonId === ratingList.seasonId), timeline, lastSeason) : null;
   if (replay) {
     const last = lastSeason ? `, with last season for ${lastSeason.players.size} and lineups of ${lastSeason.teams.size} teams` : ' (no file for last season)';
@@ -288,19 +312,25 @@ async function main() {
   }
 
   const refs: PoolRef[] = kept.map(toRef);
-  for (const { file, previous, data } of imported) {
+  for (const { file, raw, data } of imported) {
     applyForecasts(data, inSeason(data) ? ratings : null, forecasts);
-    if (stableJson(previous) !== stableJson(data)) {
-      data.pool.updatedAt = now;
-      await writeJson(file, data);
+    const out = concealPool(hidden, data);
+    if (stableJson(raw) !== stableJson(out)) {
+      data.pool.updatedAt = out.pool.updatedAt = now;
+      await writeJson(file, out);
       counts.updated++;
       const played = data.matches.filter((m) => m.score).length;
       console.log(`Updated ${data.pool.id} ${data.pool.league} · ${data.pool.name}: ${played}/${data.matches.length} played`);
     } else {
-      if (previous) data.pool.updatedAt = previous.pool.updatedAt;
+      if (raw) data.pool.updatedAt = raw.pool.updatedAt;
       counts.unchanged++;
     }
     refs.push(toRef(data));
+  }
+  // A failed or deferred pool keeps its file, but a player hidden since it was written is hidden in it now.
+  for (const { file, raw, data } of keptFiles) {
+    const out = concealPool(hidden, data);
+    if (stableJson(raw) !== stableJson(out)) await writeJson(file, out);
   }
 
   // Pools no longer in scope: forget them, but only after a complete discovery.
@@ -366,20 +396,27 @@ async function main() {
       for (const e of entries) e.rating = (timeline && e.from ? ratingOn(timeline, id, e.from) : undefined) ?? e.rating;
     }
   }
-  for (const [key, shard] of careers) {
+  for (const [key, everyone] of careers) {
+    const shard = withoutHiddenCareers(hidden, everyone);
+    if (!writesShard(key, shard.players)) continue;
     const file = join(outDir, 'careers', `${key}.json`);
     if (JSON.stringify(await readJson(file)) !== JSON.stringify(shard)) await writeJson(file, shard);
   }
 
   // This season's singles between every two players, for the match preview (data/h2h/).
-  for (const [key, shard] of headToHeadShards(headToHeadOf(seasonPools), earliestSeason(seasonPools))) {
+  for (const [key, everyone] of headToHeadShards(headToHeadOf(seasonPools), earliestSeason(seasonPools))) {
+    const shard = withoutHiddenHeadToHead(hidden, everyone);
+    if (!writesShard(key, shard.players)) continue;
     const file = join(outDir, 'h2h', `${key}.json`);
     if (JSON.stringify(await readJson(file)) !== JSON.stringify(shard)) await writeJson(file, shard);
   }
 
   // Every player with their teams, to find a player's club by name.
   const playersFile = join(outDir, 'players.json');
-  const playerIndex = playersOf([...imported.map((i) => i.data), ...kept].filter((d) => !season || d.pool.seasonId === season.id));
+  const playerIndex = withoutHiddenPlayers(
+    hidden,
+    playersOf([...imported.map((i) => i.data), ...kept].filter((d) => !season || d.pool.seasonId === season.id)),
+  );
   if (JSON.stringify(await readJson<PlayerIndex>(playersFile)) !== JSON.stringify(playerIndex)) await writeJson(playersFile, playerIndex);
 
   const seconds = Math.round((Date.now() - started) / 1000);
@@ -452,7 +489,8 @@ async function ratingStatus(
  */
 async function seasonTimeline(client: PortalClient, list: RatingList, pools: PoolData[]): Promise<SeasonRatings | null> {
   const file = join(outDir, 'ratings', `${list.seasonId}.json`);
-  const stored = await readJson<SeasonRatings>(file);
+  const raw = await readJson<SeasonRatings>(file);
+  const stored = raw && revealRatings(hidden, raw);
   const days = pools.flatMap((p) => p.matches.map((m) => m.date.slice(0, 10))).sort();
   if (days.length === 0) return stored;
   try {
@@ -468,7 +506,9 @@ async function seasonTimeline(client: PortalClient, list: RatingList, pools: Poo
       changed = true;
       console.log(`Rating list of ${date}: ${found.size} players.`);
     }
-    if (changed) await writeJson(file, ratings);
+    // Also when only the hidden players changed.
+    const out = concealRatings(hidden, ratings);
+    if (changed || JSON.stringify(out) !== JSON.stringify(raw)) await writeJson(file, out);
     return ratings;
   } catch (error) {
     console.warn(`Rating lists of the season unavailable (${message(error)}); using the ones read before.`);

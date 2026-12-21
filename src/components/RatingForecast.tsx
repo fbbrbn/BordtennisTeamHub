@@ -2,7 +2,7 @@ import type { Player, PoolData, RatingStatus } from '../data/model';
 import { ratingTable } from '../data/ratings';
 import { t } from '../i18n';
 import { href } from '../lib/router';
-import { OutcomeBadge, shortDay, signed } from './ui';
+import { OutcomeBadge, PlayerLink, shortDay, signed } from './ui';
 
 /** "list of 23 Oct, which includes games up to 14 Oct" */
 export function listNote(status: RatingStatus): string {
@@ -38,7 +38,7 @@ export function RatingForecastCard({ pool, player }: { pool: PoolData; player: P
                     <a href={href('match', g.poolId, g.matchId)}>{shortDay(g.date)}</a>
                   </td>
                   <td>
-                    <a href={href('player', g.poolId, g.opponentId)}>{g.opponentName || t.common.unknownPlayer}</a>
+                    <PlayerLink poolId={g.poolId} id={g.opponentId} name={g.opponentName || t.common.unknownPlayer} />
                     <div className="muted small">{t.ratings.ratedAt(g.opp)}</div>
                   </td>
                   <td>

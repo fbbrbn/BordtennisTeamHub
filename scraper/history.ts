@@ -13,6 +13,9 @@
  *   history/players/<shard>.json       every player's past seasons by the id's last 3 digits (careers.ts)
  *   history/form/<season>.json         a complete season's form, for the next season's forecasts (seasonform.ts)
  *
+ * Players who asked not to be shown are kept under a pseudonym in every file (hidden.ts). Past pools are
+ * read only once, so each run also conceals, in the stored files, the players hidden since they were written.
+ *
  * Once a season's rating lists are in, its pool files get each player's official rating at the
  * time, so past pools show ratings like the current season.
  *
@@ -25,6 +28,16 @@ import type { NamedId, PoolData, PoolRef } from '../src/data/model.ts';
 import { earliestSeason, headToHeadOf, headToHeadShards } from '../src/data/headtohead.ts';
 import { ratingOn, replaySeason, seasonLineups } from '../src/data/prematch.ts';
 import { careerShards } from './careers.ts';
+import {
+  concealIds,
+  concealPool,
+  concealRatings,
+  concealSeasonForm,
+  hiddenFromEnv,
+  withoutHiddenCareers,
+  withoutHiddenHeadToHead,
+  writesShard,
+} from './hidden.ts';
 import { parseDropdowns, parseRegionPools, seasonName, type PoolLink } from './parse.ts';
 import { importPool, loadClubs, message, readJson, toRef, writeJson, type Context } from './pool.ts';
 import { PortalClient } from './portal.ts';
@@ -60,6 +73,8 @@ const list = (name: string) => option(name, '').split(',').filter(Boolean);
 const outDir = option('--out', 'history');
 const maxMinutes = Number(option('--max-minutes', '240'));
 const maxVersions = Number(option('--max-versions', '12'));
+/** Players who asked not to be shown: every file here keeps them under a pseudonym (hidden.ts). */
+const hidden = hiddenFromEnv();
 
 async function main() {
   const started = Date.now();
@@ -124,7 +139,7 @@ async function main() {
       try {
         const { data } = await importPool(client, target, null, ctx, false);
         data.pool.updatedAt = new Date().toISOString();
-        await writeJson(join(dir, 'pools', `${target.groupId}.json`), data);
+        await writeJson(join(dir, 'pools', `${target.groupId}.json`), concealPool(hidden, data));
         stored.add(target.groupId);
         read++;
       } catch (error) {
@@ -154,13 +169,13 @@ async function main() {
     if (pending.length === 0 && first && !timeUp()) {
       const file = join(dir, 'ratings.json');
       const empty: SeasonRatings = { version: 1, listId, available: await ratingListVersions(client, listId, seasonId), versions: [], players: {} };
-      const ratings = (await readJson<SeasonRatings>(file)) ?? empty;
+      const ratings = concealRatings(hidden, (await readJson<SeasonRatings>(file)) ?? empty);
       const chosen = chooseVersions(ratings.available, first, last, maxVersions);
       for (const date of chosen) {
         if (ratings.versions.includes(date)) continue;
         if (timeUp()) break;
         const found = await ratingListAt(client, listId, seasonId, date);
-        addVersion(ratings, date, found);
+        addVersion(ratings, date, concealIds(hidden, found));
         await writeJson(file, ratings);
         console.log(`${season.name}: rating list of ${date}, ${found.size} players.`);
       }
@@ -179,6 +194,7 @@ async function main() {
     await writeJson(join(dir, 'index.json'), seasonIndex);
     if (seasonIndex.complete) console.log(`${season.name}: complete.`);
   }
+  await concealStored();
   await writeCareers();
   await writeSeasonForms();
   console.log(`Done in ${Math.round((Date.now() - started) / 60_000)} min, ${client.requests} requests.`);
@@ -199,9 +215,33 @@ async function applyRatings(dir: string, ids: Iterable<string>, ratings: SeasonR
   }
 }
 
+/** Conceals, in every stored file, the players hidden since it was written (hidden.ts). */
+async function concealStored(): Promise<void> {
+  if (hidden.size === 0) return;
+  let changed = 0;
+  const rewrite = async <T>(file: string, conceal: (data: T) => T) => {
+    const data = await readJson<T>(file);
+    if (!data) return;
+    const out = conceal(data);
+    if (JSON.stringify(out) === JSON.stringify(data)) return;
+    await writeJson(file, out);
+    changed++;
+  };
+  const seasons = (await readdir(outDir).catch(() => [] as string[])).filter((name) => /^4\d{4}$/.test(name));
+  for (const seasonId of seasons) {
+    const dir = join(outDir, seasonId, 'pools');
+    for (const name of await readdir(dir).catch(() => [] as string[])) await rewrite<PoolData>(join(dir, name), (d) => concealPool(hidden, d));
+    await rewrite<SeasonRatings>(join(outDir, seasonId, 'ratings.json'), (r) => concealRatings(hidden, r));
+  }
+  for (const name of await readdir(join(outDir, 'form')).catch(() => [] as string[])) {
+    await rewrite<SeasonFormFile>(join(outDir, 'form', name), (f) => concealSeasonForm(hidden, f));
+  }
+  if (changed > 0) console.log(`Hidden players: concealed in ${changed} stored files.`);
+}
+
 /**
  * Rebuilds players/<shard>.json (careers) and h2h/<shard>.json (head-to-head records) from every
- * stored past pool, whatever seasons this run covered.
+ * stored past pool, whatever seasons this run covered. Hidden players are left out.
  */
 async function writeCareers(): Promise<void> {
   const pools: PoolData[] = [];
@@ -214,13 +254,17 @@ async function writeCareers(): Promise<void> {
     }
   }
   const shards = careerShards(pools);
-  for (const [key, shard] of shards) {
+  for (const [key, everyone] of shards) {
+    const shard = withoutHiddenCareers(hidden, everyone);
+    if (!writesShard(key, shard.players)) continue;
     const file = join(outDir, 'players', `${key}.json`);
     if (JSON.stringify(await readJson(file)) !== JSON.stringify(shard)) await writeJson(file, shard);
   }
   console.log(`Past seasons by player: ${pools.length} pools, ${shards.size} files.`);
   const h2h = headToHeadShards(headToHeadOf(pools), earliestSeason(pools));
-  for (const [key, shard] of h2h) {
+  for (const [key, everyone] of h2h) {
+    const shard = withoutHiddenHeadToHead(hidden, everyone);
+    if (!writesShard(key, shard.players)) continue;
     const file = join(outDir, 'h2h', `${key}.json`);
     if (JSON.stringify(await readJson(file)) !== JSON.stringify(shard)) await writeJson(file, shard);
   }

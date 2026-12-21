@@ -30,7 +30,7 @@ The main logic is in pure functions with unit tests:
 - `src/data/prematch.ts`: the predictions made before each match, and the season replay;
 - `src/data/ratings.ts`: the rating forecast;
 - `scraper/`: reading the portal (`parse.ts`), one pool (`pool.ts`), the season (`import.ts`), past seasons
-  (`history.ts`) and when the imports run (`clock.ts`).
+  (`history.ts`), when the imports run (`clock.ts`) and the players who asked to be hidden (`hidden.ts`).
 
 ## Code layout
 
@@ -63,6 +63,11 @@ The main logic is in pure functions with unit tests:
   - `loadPool` tries the current season (`data/pools/`), then past seasons (`history/pools/`, marked `pool.past`).
     `loadHistory` merges a player's seasons from `data/careers/` and `history/players/`, and `loadHeadToHead` a
     player's head-to-head records from `data/h2h/` and `history/h2h/`.
+  - `hidden.ts`: players who asked not to be shown come with an id that starts with `hidden-` and no name
+    (`isHiddenPlayer`). `loadPool` names them "Hidden player" in the current language. They get no link (`PlayerLink`
+    in `ui.tsx`), no page (the router takes only numeric ids), no place in a list of players, and none of their own
+    numbers: no rating beside their name, no best win or standout. Numbers that a match or another player depends on
+    stay. How the importers hide them is in data-pipeline.md.
   - `headtohead.ts`: every singles between two players, added up per pair (won, lost, the last meeting), in files by
     the player id's last three digits. The importer writes this season's, the history job the past seasons'.
   - `forecast.ts`: match odds.
@@ -126,6 +131,9 @@ The main logic is in pure functions with unit tests:
     the first followed team, otherwise the last team opened.
   - Keep pages short on phones: put explanations behind `<details>`, and show the most useful items first.
   - Routes look like `#/team/<poolId>/<teamId>`, `#/club/<slug>` and `#/vs/<poolId>/<playerId>/<poolId>/<playerId>`.
+  - `PrivacyPage.tsx` (`#/privacy`, linked from the footer and from every player page): what the site shows and never
+    stores, and a button to ask to be hidden. It opens the GitHub issue form `.github/ISSUE_TEMPLATE/hide-player.yml`,
+    which asks only for the link to the player's page (`src/lib/site.ts` has the repository's addresses).
   - `src/data/clubs.ts` maps team names to clubs and makes club slugs.
 - Look: one quiet system, after the design-taste skill (`design-taste-frontend` from
   [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill)). The tokens are at the top of `src/styles.css`,
@@ -153,7 +161,8 @@ The main logic is in pure functions with unit tests:
   the Apple touch icon are rendered from the SVGs by `node scripts/make-icons.cjs` (needs Playwright).
 - `src/components/`: shared UI.
   - `ui.tsx`: stat tiles, badges, dates and page states; `RowLink` (a list row that is one tap target), `useShowAll`
-    (a long list starts with its first rows) and `PortalLink` (the page's link to the portal, at its foot).
+    (a long list starts with its first rows), `PlayerLink` (a player's name, linked unless the player is hidden) and
+    `PortalLink` (the page's link to the portal, at its foot).
     `Odds.tsx`: the odds bars.
   - `Prediction.tsx`: the predicted line under results and the prediction record.
   - `RatingForecast.tsx`: the rating forecast card and the points table.

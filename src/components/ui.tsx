@@ -1,10 +1,12 @@
 import { useState, type ReactNode } from 'react';
+import { isHiddenPlayer } from '../data/hidden';
 import type { Loaded } from '../data/load';
 import type { PoolInfo } from '../data/model';
 import type { Outcome } from '../data/stats';
 import { lang, t } from '../i18n';
 import type { Thing } from '../i18n/en';
 import { dayDate, longDate, shortDate, weekdayDate } from '../i18n/format';
+import { href } from '../lib/router';
 
 /** "Sat 7 Nov" and "lør. 7. nov." */
 export const matchDay = (date: string) => weekdayDate(date, lang);
@@ -21,6 +23,11 @@ export { ordinal, percent, signed } from '../lib/text';
 export function portalUrl(pool: PoolInfo, subPage: number, ids: { teamId?: string; matchId?: string } = {}): string {
   const hash = [subPage, pool.seasonId, pool.id, pool.ageGroupId, pool.regionId, ids.teamId ?? '', ids.matchId ?? '', '', ''];
   return `https://www.bordtennisportalen.dk/DBTU/HoldTurnering/Stilling/#${hash.join(',')}`;
+}
+
+/** A player's name, linked to their page; a hidden player has no page (src/data/hidden.ts). */
+export function PlayerLink({ poolId, id, name }: { poolId: string; id: string; name: string }) {
+  return isHiddenPlayer(id) ? <span>{name}</span> : <a href={href('player', poolId, id)}>{name}</a>;
 }
 
 /** A list row that is one tap target: the whole row leads to `to`, and a chevron at its end says so. */

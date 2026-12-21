@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { fitScale, projectTable } from '../data/forecast';
+import { isHiddenPlayer } from '../data/hidden';
 import { loadPool, useLoaded } from '../data/load';
 import type { PoolData, TeamMatch } from '../data/model';
 import { playerGames, summarize, teamsById, winRate } from '../data/stats';
@@ -28,7 +29,9 @@ function PoolView({ pool }: { pool: PoolData }) {
   // Projected final points, best first: what the standings may look like when every match is played.
   const projection = useMemo(() => [...projectTable(pool, fitScale(pool))].sort((a, b) => a.rank - b.rank), [pool]);
 
+  // Hidden players are in no list of players (src/data/hidden.ts).
   const playerRows = pool.players
+    .filter((p) => !isHiddenPlayer(p.id))
     .map((p) => ({ player: p, line: summarize(playerGames(pool, p.id, { walkovers: true })) }))
     .filter((r) => r.line.singles.won + r.line.singles.lost > 0)
     .sort(
