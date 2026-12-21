@@ -168,24 +168,29 @@ imports a small part of a past season into `history/` (also ignored by git).
 ## 6. Players who ask to be hidden
 
 A player can ask not to be shown with the button on the site's privacy page (`#/privacy`). It opens a GitHub issue form
-that asks only for the link to their player page. Issues are public, so delete the issue once it is handled.
+that asks only for the link to their player page.
 
-To hide a player:
+**Once:** add the repository secret `HIDDEN_KEY` (Settings, Secrets and variables, Actions, New repository secret), any
+long random text, and never change it. A copy in a password manager does no harm: the list cannot be read without it.
 
-1. Add their id, or the link to their player page here or on the portal, to the repository secret `HIDDEN_PLAYERS`
-   (Settings, Secrets and variables, Actions): one player a line, a note after ` #`. GitHub never shows a secret
-   again, so keep the list somewhere private and paste it whole each time.
-2. Run the Data workflow, then the History workflow, by hand.
+**For each request:** check it, and delete the issue (at the foot of its right-hand column). Deleting it is the
+approval: the Hide workflow (`.github/workflows/hide.yml`) adds the player to the list and starts both imports, so
+they are hidden everywhere within minutes, and the public request is gone. To turn a request down, close it as "not
+planned" instead. A request that came another way can go through the same form.
 
-The secret `HIDDEN_KEY` is set once, to any long random text, and never changed. Each hidden player's pseudonym is
-`hidden-` and 12 hex digits of a hash of their id keyed with it, so nobody can work out who it is from the ids on the
-portal. Without the key the run warns and uses the list itself as the key: the names are still hidden, but the
-pseudonyms of a short list could be worked back.
+How it works:
 
-What the importers do (`scraper/hidden.ts`):
-
-- Every file they publish has a hidden player under the pseudonym, with no name and no rating forecast. Their games
-  stay in the team matches, with their rating and form, so every score adds up and the chances are the same.
+- The list is `scraper/hidden-players.json`: the portal ids, encrypted with `HIDDEN_KEY` (AES-256-GCM,
+  `scraper/hiddenlist.ts`), so the repository does not say who is on it.
+- The Hide workflow runs `scraper/hide.ts` when an issue is deleted. It reads the request from the event file, never
+  through an expression, because the workflow's logs are public; they show only how many players are hidden. Only
+  links count, here or on the portal: a bare number in a request could be anything, so a request without a link fails
+  the run, and its log says so.
+- The importers read the list with the key. Without the key, a run on GitHub stops before it publishes anything, so
+  it never shows a player it should hide; a local run hides nobody.
+- Every file they publish has a hidden player under a pseudonym, `hidden-` and 12 hex digits of a hash of the id keyed
+  with the same secret, with no name and no rating forecast. Their games stay in the team matches, with their rating
+  and form, so every score adds up and the chances are the same.
 - They read their own files back with the real ids (`reveal…`), so everyone else's record, form, rating forecast and
   predictions are exactly as before. Hiding a player in the whole of 2026/27 changed no prediction, form value or
   forecast.
@@ -196,10 +201,11 @@ What the importers do (`scraper/hidden.ts`):
 
 The site shows them as "Hidden player" ("Skjult spiller"), without a link or a page (see development.md).
 
-To show a player again, take them off the list. The current season's pages have them back after the next daily check,
-which reads again the matches of every pool where a record differs. The season's rating lists read before keep the
-pseudonym; delete `ratings/<season>.json` from the `data` branch to have them read again (about 50 requests a list).
-Past seasons stay hidden, because their files are read only once.
+To show a player again, run the Hide workflow by hand (Actions, Hide a player, Run workflow) with the link to their
+page on the portal, or their id. The current season's pages have them back after the next daily check, which reads
+again the matches of every pool where a record differs. The season's rating lists read before keep the pseudonym;
+delete `ratings/<season>.json` from the `data` branch to have them read again (about 50 requests a list). Past seasons
+stay hidden, because their files are read only once.
 
 Old commits can stay reachable on GitHub by their hash for a while after a branch is replaced.
 

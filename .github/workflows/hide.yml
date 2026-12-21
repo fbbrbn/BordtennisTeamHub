@@ -1,0 +1,61 @@
+name: Hide a player
+
+# A player who would rather not be on the site asks with the issue form hide-player.yml (the privacy page
+# links to it). Deleting that issue approves it: this workflow adds the player to the encrypted list
+# scraper/hidden-players.json and starts both imports, which hide them in every published file within
+# minutes (scraper/hidden.ts). To turn a request down, close it as "not planned" instead.
+# Run it by hand with `show` to take a player off the list again.
+# The request is read from the event file, never from an expression, so it is not in the logs, which are
+# public: they show only how many players are hidden.
+on:
+  issues:
+    types: [deleted]
+  workflow_dispatch:
+    inputs:
+      show:
+        description: Show a player again (the link to their page, or their id)
+        required: true
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: hide
+  cancel-in-progress: false
+
+jobs:
+  hide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      # Only Node's own modules: nothing to install.
+      - name: Update the list
+        id: list
+        env:
+          HIDDEN_KEY: ${{ secrets.HIDDEN_KEY }}
+        run: node scraper/hide.ts
+      - name: Save the list
+        if: steps.list.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add scraper/hidden-players.json
+          git commit -q -m "Update the hidden players"
+          for attempt in 1 2 3 4; do
+            if git pull -q --rebase origin main && git push -q origin HEAD:main; then exit 0; fi
+            sleep $((attempt * 5))
+          done
+          exit 1
+      # Pushes made with the workflow token start no workflows, so start the imports here.
+      - name: Hide them now
+        if: steps.list.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run data.yml --ref main
+          gh workflow run history.yml --ref main -f minutes=30

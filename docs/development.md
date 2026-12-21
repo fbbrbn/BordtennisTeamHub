@@ -30,7 +30,8 @@ The main logic is in pure functions with unit tests:
 - `src/data/prematch.ts`: the predictions made before each match, and the season replay;
 - `src/data/ratings.ts`: the rating forecast;
 - `scraper/`: reading the portal (`parse.ts`), one pool (`pool.ts`), the season (`import.ts`), past seasons
-  (`history.ts`), when the imports run (`clock.ts`) and the players who asked to be hidden (`hidden.ts`).
+  (`history.ts`), when the imports run (`clock.ts`), and the players who asked to be hidden (`hidden.ts`, with their
+  encrypted list in `hiddenlist.ts` and the Hide workflow's script `hide.ts`).
 
 ## Code layout
 

@@ -1,12 +1,12 @@
 /**
  * Players who asked not to be shown on the site (see src/data/hidden.ts and the privacy page).
  *
- * - Their portal ids are in the repository secret HIDDEN_PLAYERS, never in the repository itself, so
- *   nothing published says who asked. One player a line: the id, or a link to the player's page here or
- *   on the portal; anything after " #" is a note.
+ * - Their portal ids are in scraper/hidden-players.json, encrypted with the repository secret HIDDEN_KEY
+ *   (hiddenlist.ts), so nothing published says who asked. The Hide workflow adds a player when the owner
+ *   deletes their request (hide.ts).
  * - Every file the importers publish has them under a pseudonym and without a name (`conceal…`). The
- *   pseudonym is a keyed hash of the id (the secret HIDDEN_KEY), so it cannot be worked back from the ids
- *   on the portal.
+ *   pseudonym is a hash of the id keyed with the same secret, so it cannot be worked back from the ids on
+ *   the portal.
  * - The importers read their own files back with the real ids (`reveal…`), so the records, form and
  *   rating forecasts of everyone who played against them stay as they were.
  * - Their season lines, head-to-head records and place in the player search are left out, and so are the
@@ -16,6 +16,7 @@ import { createHmac } from 'node:crypto';
 import { HIDDEN_PREFIX, isHiddenPlayer } from '../src/data/hidden.ts';
 import type { CareerShard, HeadToHeadShard, PlayerIndex, PoolData } from '../src/data/model.ts';
 import type { LastSeason } from '../src/data/prematch.ts';
+import { HIDDEN_LIST_FILE, hiddenListExists, readHiddenList } from './hiddenlist.ts';
 import { byName } from './pool.ts';
 import type { SeasonRatings } from './ratinglist.ts';
 import type { SeasonFormFile } from './seasonform.ts';
@@ -33,49 +34,39 @@ export interface HiddenPlayers {
 
 type Ids = (id: string) => string;
 
-/** The player ids in the secret's text. Other words (a name, say) are ignored, and never logged. */
-export function parseHiddenList(text: string): string[] {
-  const ids = new Set<string>();
-  for (const line of text.split(/\r?\n/)) {
-    for (const word of line.replace(/(^|\s)#.*$/, '').split(/\s+/)) {
-      if (/[/#]/.test(word)) {
-        // A player's page here (#/player/<pool>/<id>) or on the portal (VisSpiller/#<id>).
-        const id = /#\/player\/\d+\/(\d{1,12})(?!\d)/.exec(word)?.[1] ?? /VisSpiller\/#(\d{1,12})(?!\d)/i.exec(word)?.[1];
-        if (id) ids.add(id);
-      } else {
-        for (const part of word.split(/[,;]+/)) if (/^\d{1,12}$/.test(part)) ids.add(part);
-      }
-    }
-  }
-  return [...ids].sort();
-}
-
 /** `hidden-` and 12 hex digits of a keyed hash of the id. */
 export function pseudonym(id: string, key: string): string {
   return HIDDEN_PREFIX + createHmac('sha256', key).update(id).digest('hex').slice(0, 12);
 }
 
-export function hiddenPlayers(list: string, key: string): HiddenPlayers {
-  const ids = parseHiddenList(list);
-  // Without a key the names are hidden all the same, but the pseudonyms of a short list could be worked back.
-  const secret = key.trim() || ids.join(',');
-  const alias = new Map(ids.map((id) => [id, pseudonym(id, secret)]));
+export function hiddenPlayers(ids: string[], key: string): HiddenPlayers {
+  if (ids.length > 0 && !key) throw new Error('Hidden players need HIDDEN_KEY for their pseudonyms.');
+  const alias = new Map(ids.map((id) => [id, pseudonym(id, key)]));
   const real = new Map([...alias].map(([id, name]) => [name, id]));
   return {
-    size: ids.length,
+    size: alias.size,
     has: (id) => alias.has(id) || isHiddenPlayer(id),
     conceal: (id) => alias.get(id) ?? id,
     reveal: (id) => real.get(id) ?? id,
   };
 }
 
-/** The hidden players of the repository secrets HIDDEN_PLAYERS and HIDDEN_KEY; none when they are not set. */
-export function hiddenFromEnv(env: NodeJS.ProcessEnv = process.env): HiddenPlayers {
-  const hidden = hiddenPlayers(env.HIDDEN_PLAYERS ?? '', env.HIDDEN_KEY ?? '');
-  if (hidden.size > 0) {
-    console.log(`Hidden players: ${hidden.size}.`);
-    if (!env.HIDDEN_KEY?.trim()) console.log('::warning::HIDDEN_KEY is not set, so the pseudonyms of hidden players could be worked out from their ids.');
+/**
+ * The hidden players, read from scraper/hidden-players.json with the secret HIDDEN_KEY. Without the key the
+ * list cannot be read: on GitHub the run then stops, so it never publishes the players it should hide, and
+ * a local run hides nobody.
+ */
+export function hiddenFromEnv(env: NodeJS.ProcessEnv = process.env, file = HIDDEN_LIST_FILE): HiddenPlayers {
+  const key = env.HIDDEN_KEY?.trim() ?? '';
+  if (!key && hiddenListExists(file)) {
+    if (env.GITHUB_ACTIONS === 'true') {
+      throw new Error('The secret HIDDEN_KEY is not set, so the hidden players cannot be read: nothing is published.');
+    }
+    console.warn('HIDDEN_KEY is not set: this local import hides nobody.');
+    return hiddenPlayers([], '');
   }
+  const hidden = hiddenPlayers(readHiddenList(key, file), key);
+  if (hidden.size > 0) console.log(`Hidden players: ${hidden.size}.`);
   return hidden;
 }
 
