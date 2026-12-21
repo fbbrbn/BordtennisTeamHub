@@ -132,9 +132,10 @@ The main logic is in pure functions with unit tests:
     the first followed team, otherwise the last team opened.
   - Keep pages short on phones: put explanations behind `<details>`, and show the most useful items first.
   - Routes look like `#/team/<poolId>/<teamId>`, `#/club/<slug>` and `#/vs/<poolId>/<playerId>/<poolId>/<playerId>`.
-  - `PrivacyPage.tsx` (`#/privacy`, linked from the footer and from every player page): what the site shows and never
-    stores, and a button to ask to be hidden. It opens the GitHub issue form `.github/ISSUE_TEMPLATE/hide-player.yml`,
-    which asks only for the link to the player's page (`src/lib/site.ts` has the repository's addresses).
+  - `PrivacyPage.tsx` (`#/privacy`, linked from the footer): what the site shows and never stores, and how to ask to
+    be hidden. Every player page ends with "Is this you? Ask to be hidden", which opens the GitHub issue form
+    `.github/ISSUE_TEMPLATE/hide-player.yml` with the link to the page filled in (`hideRequestUrl` in `src/lib/site.ts`
+    fills the form's field `link` through the address), so a player only sends it.
   - `src/data/clubs.ts` maps team names to clubs and makes club slugs.
 - Look: one quiet system, after the design-taste skill (`design-taste-frontend` from
   [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill)). The tokens are at the top of `src/styles.css`,

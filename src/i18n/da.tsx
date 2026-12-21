@@ -42,8 +42,9 @@ export const da: Texts = {
     hideTitle: 'Vil du ikke være på siden?',
     hide: 'Så bliver du skjult. Dit navn forsvinder fra alle sider og datafiler, du får ingen spillerside, og søgningen finder dig ikke længere. Dine kampe tæller stadig med i holdkampenes resultater og i chancerne, men under navnet »Skjult spiller«.',
     howTo:
-      'Knappen åbner en formular på GitHub. Indsæt linket til din spillerside dér: Find dig selv med søgningen på forsiden, og kopiér adressen. Det kræver en gratis GitHub-konto. Det du skriver dér, er offentligt, så skriv ikke dit navn: Linket er nok. Sagen slettes når du er skjult. Forældre kan bede om det samme for deres børn.',
-    hideButton: 'Bed om at blive skjult',
+      'Tryk på »Er det dig? Bed om at blive skjult« nederst på din spillerside. Så åbner en formular på GitHub med linket til siden udfyldt, og du skal bare sende den. Det kræver en gratis GitHub-konto. Det du sender, er offentligt indtil du er skjult, så skriv ikke dit navn. Forældre kan gøre det samme for deres børn.',
+    findPage: 'Find din spillerside',
+    isThisYou: 'Er det dig? Bed om at blive skjult',
     showsTitle: 'Hvad siden viser',
     shows:
       'Spillernes navne, klubber og hold, resultaterne af holdkampe og deres kampe, de officielle ratinger og sidens egne beregninger ud fra dem: ratingprognoser, form og chancer. Det hele hentes fra de offentlige sider på bordtennisportalen.dk flere gange om dagen. Er et resultat forkert, rettes det dér, og siden følger med ved næste opdatering.',

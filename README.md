@@ -129,8 +129,8 @@ Also planned in the code: calibrating the predictions on all the past seasons.
 - **Match data.** It comes from the public pages of bordtennisportalen.dk.
   - It stores names, internal ids, ratings, clubs and results.
   - It never stores player numbers (they contain birth dates) or team contact details.
-- **Players who would rather not be shown.** The site's privacy page has a button to ask to be hidden: a GitHub issue
-  that asks only for the link to the player's page. A hidden player has no page and no name in any file, and shows as
+- **Players who would rather not be shown.** Every player page ends with "Is this you? Ask to be hidden": a GitHub
+  issue form with the link to the page filled in. A hidden player has no page and no name in any file, and shows as
   "Hidden player"; their games still count in the team matches. How it works is in
   [docs/data-pipeline.md](docs/data-pipeline.md#6-players-who-ask-to-be-hidden).
 

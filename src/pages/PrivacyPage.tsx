@@ -1,5 +1,5 @@
 import { t } from '../i18n';
-import { HIDE_REQUEST_URL, REPOSITORY_URL } from '../lib/site';
+import { REPOSITORY_URL } from '../lib/site';
 
 /** What the site shows and keeps, and how a player asks to be hidden (src/data/hidden.ts). */
 export function PrivacyPage() {
@@ -14,8 +14,8 @@ export function PrivacyPage() {
         <h2>{t.privacy.hideTitle}</h2>
         <p>{t.privacy.hide}</p>
         <p className="muted">{t.privacy.howTo}</p>
-        <a className="button primary" href={HIDE_REQUEST_URL} target="_blank" rel="noreferrer">
-          {t.privacy.hideButton}
+        <a className="button primary" href="#/search?tab=players">
+          {t.privacy.findPage}
         </a>
       </section>
 

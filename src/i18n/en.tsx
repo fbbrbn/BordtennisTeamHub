@@ -33,8 +33,9 @@ export const en = {
     hideTitle: 'Rather not be on the site?',
     hide: 'Then you are hidden. Your name disappears from every page and data file, you get no player page, and the search no longer finds you. Your games still count in the results of the team matches and in the chances, but under the name “Hidden player”.',
     howTo:
-      'The button opens a form on GitHub. Paste the link to your player page there: find yourself with the search on the start page, and copy the address. It takes a free GitHub account. What you write there is public, so leave your name out: the link is enough. The request is deleted once you are hidden. Parents can ask the same for their children.',
-    hideButton: 'Ask to be hidden',
+      'Tap “Is this you? Ask to be hidden” at the foot of your player page. It opens a form on GitHub with the link to the page filled in, so you only have to send it. It takes a free GitHub account. What you send is public until you are hidden, so leave your name out. Parents can do the same for their children.',
+    findPage: 'Find your player page',
+    isThisYou: 'Is this you? Ask to be hidden',
     showsTitle: 'What the site shows',
     shows:
       "Players' names, clubs and teams, the results of team matches and their games, the official ratings, and the site's own estimates from them: rating forecasts, form and chances. All of it is copied from the public pages of bordtennisportalen.dk several times a day. A wrong result is corrected there, and the site follows at its next update.",

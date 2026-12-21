@@ -7,14 +7,14 @@ body:
   - type: markdown
     attributes:
       value: |
-        Det du skriver her, er offentligt, så skriv ikke dit navn: Linket er nok. Sagen slettes når du er skjult.
+        Når du er skjult, står du som »Skjult spiller« på siden. Det du sender her, er offentligt indtil du er skjult, så skriv ikke dit navn: Linket er nok.
 
-        _What you write here is public, so leave your name out: the link is enough. The request is deleted once you are hidden._
+        _Once you are hidden, the site shows you as “Hidden player”. What you send here is public until you are hidden, so leave your name out: the link is enough._
   - type: input
     id: link
     attributes:
       label: Link til din spillerside · Link to your player page
-      description: Find dig selv med søgningen på forsiden, og kopiér adressen. · Find yourself with the search on the start page, and copy the address.
+      description: Udfyldt når du kommer fra din spillerside. Ellers find dig selv med søgningen, og kopiér adressen. · Filled in when you come from your player page. Otherwise find yourself with the search, and copy the address.
       placeholder: https://fbbrbn.github.io/BordtennisTeamHub/#/player/…
     validations:
       required: true

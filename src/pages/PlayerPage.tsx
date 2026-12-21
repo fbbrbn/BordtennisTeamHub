@@ -8,6 +8,7 @@ import type { Player, PoolData } from '../data/model';
 import { playerGames, playersById, summarize, teamsById, winRate } from '../data/stats';
 import { t } from '../i18n';
 import { href } from '../lib/router';
+import { hideRequestUrl } from '../lib/site';
 import { PastSeasonTag, PlayerHistory } from '../components/PlayerHistory';
 import { RatingForecastCard } from '../components/RatingForecast';
 import { matchDay, NotFound, OutcomeBadge, PageState, percent, RowLink, shortDay, StatTile } from '../components/ui';
@@ -169,7 +170,9 @@ function PlayerView({ pool, player, tab }: { pool: PoolData; player: Player; tab
       )}
 
       <p className="page-source muted small">
-        <a href="#/privacy">{t.privacy.hideTitle}</a>
+        <a href={hideRequestUrl(pool.pool.id, player.id)} target="_blank" rel="noreferrer">
+          {t.privacy.isThisYou}
+        </a>
       </p>
     </div>
   );

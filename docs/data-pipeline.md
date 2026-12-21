@@ -167,8 +167,8 @@ imports a small part of a past season into `history/` (also ignored by git).
 
 ## 6. Players who ask to be hidden
 
-A player can ask not to be shown with the button on the site's privacy page (`#/privacy`). It opens a GitHub issue form
-that asks only for the link to their player page.
+A player can ask not to be shown with "Is this you? Ask to be hidden" at the foot of their player page. It opens a
+GitHub issue form with the link to that page filled in, so they only send it (the privacy page, `#/privacy`, explains).
 
 **Once:** add the repository secret `HIDDEN_KEY` (Settings, Secrets and variables, Actions, New repository secret), any
 long random text, and never change it. A copy in a password manager does no harm: the list cannot be read without it.
