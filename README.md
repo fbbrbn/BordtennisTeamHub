@@ -108,20 +108,6 @@ Results are refreshed by a GitHub Action every morning, at midday and every hour
 | [docs/data-pipeline.md](docs/data-pipeline.md) | How the data gets from bordtennisportalen.dk to the site, and what is in each file. |
 | [docs/portal-api.md](docs/portal-api.md) | The portal's web service: the calls, their parameters and answers. |
 | [docs/development.md](docs/development.md) | Setting up, commands, how the code is organised, conventions and deployment. |
-| [docs/roadmap.md](docs/roadmap.md) | The next steps: domain, a review of the Danish texts, shared login, donations and taxes. |
-
-## What's next
-
-The plan, with the steps and decisions for each, is in [docs/roadmap.md](docs/roadmap.md):
-
-1. **Own domain** on Cloudflare.
-2. **Danish:** done. Danish is the site's first language; a Danish-speaking club member can still review the texts
-   (`src/i18n/da.tsx`).
-3. **A legal home** for the project: you personally, or a small association.
-4. **Shared login** for teams and clubs, so every player answers in the app.
-5. **Donations**, within the Danish rules for fundraising and tax.
-
-Also planned in the code: calibrating the predictions on all the past seasons.
 
 ## Data and privacy
 
