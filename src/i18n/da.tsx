@@ -40,7 +40,7 @@ export const da: Texts = {
     title: 'Privatliv',
     intro: 'Team Hub er et uofficielt fritidsprojekt uden tilknytning til Bordtennis Danmark. Det gør holdturneringens resultater nemme at følge for hold og spillere.',
     hideTitle: 'Vil du ikke være på siden?',
-    hide: 'Så bliver du skjult. Dit navn forsvinder fra alle sider og datafiler, du får ingen spillerside, og søgningen finder dig ikke længere. Dine kampe tæller stadig med i holdkampenes resultater og i chancerne, men under navnet »Skjult spiller«.',
+    hide: 'Så bliver du skjult. Dit navn forsvinder fra alle sider og datafiler, du får ingen spillerside, og søgningen finder dig ikke længere. Gamle versioner af datafilerne kan dog stadig findes på GitHub. Dine kampe tæller stadig med i holdkampenes resultater og i chancerne, men under navnet »Skjult spiller«.',
     howTo:
       'Tryk på »Er det dig? Bed om at blive skjult« nederst på din spillerside. Så åbner en formular på GitHub med linket til siden udfyldt, og du skal bare sende den. Det kræver en gratis GitHub-konto. Det du sender, er offentligt indtil du er skjult, så skriv ikke dit navn. Forældre kan gøre det samme for deres børn.',
     findPage: 'Find din spillerside',

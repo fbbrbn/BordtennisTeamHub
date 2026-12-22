@@ -31,7 +31,7 @@ export const en = {
     title: 'Privacy',
     intro: 'Team Hub is an unofficial hobby project, not affiliated with Bordtennis Danmark. It makes the results of the team tournament easy to follow for teams and players.',
     hideTitle: 'Rather not be on the site?',
-    hide: 'Then you are hidden. Your name disappears from every page and data file, you get no player page, and the search no longer finds you. Your games still count in the results of the team matches and in the chances, but under the name “Hidden player”.',
+    hide: 'Then you are hidden. Your name disappears from every page and data file, you get no player page, and the search no longer finds you. Old versions of the data files can still be found on GitHub, though. Your games still count in the results of the team matches and in the chances, but under the name “Hidden player”.',
     howTo:
       'Tap “Is this you? Ask to be hidden” at the foot of your player page. It opens a form on GitHub with the link to the page filled in, so you only have to send it. It takes a free GitHub account. What you send is public until you are hidden, so leave your name out. Parents can do the same for their children.',
     findPage: 'Find your player page',

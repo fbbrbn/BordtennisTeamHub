@@ -207,7 +207,9 @@ again the matches of every pool where a record differs. The season's rating list
 delete `ratings/<season>.json` from the `data` branch to have them read again (about 50 requests a list). Past seasons
 stay hidden, because their files are read only once.
 
-Old commits can stay reachable on GitHub by their hash for a while after a branch is replaced.
+Old commits stay readable on GitHub by their hash after a branch is replaced: one replaced on 2 November 2026 still
+opened seven weeks later. So a player's name stays in the old versions of the data files, and the privacy page says so.
+Only a new repository would leave them behind.
 
 ## Details for developers
 
